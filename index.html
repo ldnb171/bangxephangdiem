@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>BXH ATGT</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f6f8;
+    padding:30px;
+}
+h1{text-align:center}
+
+/* ADD */
+.controls{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin-bottom:20px;
+}
+.controls input, .controls button{
+    padding:10px;
+    border-radius:12px;
+    border:1px solid #ccc;
+}
+
+/* MANAGER */
+.manager{
+    background:white;
+    padding:16px;
+    border-radius:16px;
+    margin-bottom:20px;
+}
+.manager h3{
+    text-align:center;
+    margin-top:0;
+}
+.manager-row{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    flex-wrap:wrap;
+}
+.manager-row input,
+.manager-row select{
+    padding:10px;
+    border-radius:12px;
+    border:1px solid #ccc;
+}
+.manager-row button{
+    padding:12px 26px;
+    border-radius:999px;
+    border:none;
+    background:linear-gradient(135deg,#4facfe,#00f2fe);
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    box-shadow:0 6px 16px rgba(0,0,0,.2);
+}
+
+/* TABLE */
+table{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0 10px;
+}
+thead th{
+    background:#2196f3;
+    color:white;
+    padding:12px;
+}
+thead th:first-child{border-radius:12px 0 0 12px}
+thead th:last-child{border-radius:0 12px 12px 0}
+
+tbody tr{background:white}
+tbody td{
+    padding:12px;
+    text-align:center;
+}
+tbody td:first-child{border-radius:12px 0 0 12px}
+tbody td:last-child{border-radius:0 12px 12px 0}
+
+/* TOP */
+.top1{background:#ffe066}
+.top2{background:#d0ebff}
+.top3{background:#ffd6e0}
+
+/* SCORE */
+.score{
+    background:#1e90ff;
+    color:white;
+    padding:8px 18px;
+    border-radius:999px;
+    font-weight:bold;
+}
+
+/* BUTTON */
+.action button{
+    width:36px;
+    height:36px;
+    border-radius:10px;
+    border:1px solid #888;
+    background:white;
+    cursor:pointer;
+}
+
+/* TOAST */
+#toast{
+    position:fixed;
+    bottom:30px;
+    right:30px;
+    background:#333;
+    color:white;
+    padding:14px 20px;
+    border-radius:12px;
+    opacity:0;
+    transition:.3s;
+}
+</style>
+</head>
+
+<body>
+
+<h1 contenteditable="true">BXH trả lời câu hỏi ATGT</h1>
+
+<div class="controls">
+    <input id="nameInput" placeholder="Đối tượng">
+    <button onclick="add()">➕ Thêm</button>
+</div>
+
+<div class="manager">
+    <h3>Bảng điều khiển quản lý</h3>
+    <div class="manager-row">
+        <input type="number" id="pointInput" value="5">
+        <select id="typeInput">
+            <option value="add">Cộng điểm</option>
+            <option value="sub">Trừ điểm</option>
+        </select>
+        <button onclick="applyBatch()">Xác nhận</button>
+    </div>
+</div>
+
+<table>
+<thead>
+<tr>
+    <th>Chọn</th>
+    <th>Hạng</th>
+    <th>Tên</th>
+    <th>Điểm</th>
+    <th>Thao tác</th>
+</tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+
+<div id="toast"></div>
+
+<script>
+let data = [];
+const STEP = 5;
+
+function render(){
+    data.sort((a,b)=>b.score-a.score);
+    list.innerHTML="";
+    data.forEach((o,i)=>{
+        let cls="", medal="";
+        if(i===0){cls="top1"; medal="🥇"}
+        else if(i===1){cls="top2"; medal="🥈"}
+        else if(i===2){cls="top3"; medal="🥉"}
+
+        list.innerHTML += `
+        <tr class="${cls}">
+            <td><input type="checkbox" class="pick" data-i="${i}"></td>
+            <td>${medal} ${i+1}</td>
+            <td contenteditable onblur="editName(${i},this.innerText)">${o.name}</td>
+            <td><span class="score">${o.score}</span></td>
+            <td class="action">
+                <button onclick="addScore(${i})">+</button>
+                <button onclick="subScore(${i})">−</button>
+                <button onclick="removeItem(${i})">🗑</button>
+            </td>
+        </tr>`;
+    });
+}
+
+function add(){
+    if(!nameInput.value.trim()) return;
+    data.push({name:nameInput.value,score:0});
+    nameInput.value="";
+    render();
+}
+
+function addScore(i){
+    data[i].score += STEP;
+    toast(`+${STEP} điểm: ${data[i].name}`);
+    render();
+}
+
+function subScore(i){
+    data[i].score -= STEP;
+    toast(`-${STEP} điểm: ${data[i].name}`);
+    render();
+}
+
+function removeItem(i){
+    data.splice(i,1);
+    render();
+}
+
+function editName(i,val){
+    data[i].name = val.trim();
+}
+
+function applyBatch(){
+    const pts = Number(pointInput.value);
+    if(!pts) return;
+
+    const type = typeInput.value;
+    const checks = document.querySelectorAll(".pick:checked");
+    if(checks.length===0) return;
+
+    let names = [];
+    checks.forEach(c=>{
+        const i = Number(c.dataset.i);
+        if(type==="add") data[i].score += pts;
+        else data[i].score -= pts;
+        names.push(data[i].name);
+    });
+
+    toast(`Đã ${type==="add"?"cộng":"trừ"} cho ${names.join(", ")} ${pts} điểm`);
+    render();
+}
+
+function toast(msg){
+    const t=document.getElementById("toast");
+    t.innerText=msg;
+    t.style.opacity=1;
+    setTimeout(()=>t.style.opacity=0,2000);
+}
+</script>
+
+</body>
+</html>
